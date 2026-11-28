@@ -1,0 +1,75 @@
+# WheelLab in k3s (k3s/README.md), beside the bank, PROPO, the mini market and the Cafe POS:
+#   Namespace wheellab
+#   wheellab (Deployment, 1)   the API and the web app in one image; one: a built system is kept in its memory for
+#                              the pages of its lines (/api/lines?id=...) -- two would not know each other's ids.
+#                              No user data, no database, no secrets.
+#   Service wheellab           outside: the port 8200 of every node (ServiceLB of k3s)
+# @TAG@: k3s/deploy.sh.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wheellab
+  labels:
+    app.kubernetes.io/part-of: wheellab
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wheellab
+  namespace: wheellab
+  labels:
+    app: wheellab
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: wheellab
+  template:
+    metadata:
+      labels:
+        app: wheellab
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: wheellab
+          image: localhost/wheellab/wheellab:@TAG@
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: WHEELLAB_PORT
+              value: "8200"
+          ports:
+            - containerPort: 8200
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8200
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8200
+            initialDelaySeconds: 30
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wheellab
+  namespace: wheellab
+spec:
+  # ServiceLB of k3s: the port 8200 on every node (http://192.168.178.211:8200, .212, .213)
+  type: LoadBalancer
+  selector:
+    app: wheellab
+  ports:
+    - name: http
+      port: 8200
+      targetPort: 8200

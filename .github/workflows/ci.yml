@@ -72,3 +72,24 @@ jobs:
       - name: Server log
         if: failure()
         run: cat server.log
+
+  docker:
+    name: Docker image (k3s)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y --no-install-recommends shellcheck
+      - name: The scripts of k3s/
+        run: bash -n k3s/ship.sh k3s/deploy.sh && shellcheck -S warning k3s/ship.sh k3s/deploy.sh
+      - name: Build the image
+        run: docker build -t wheellab:ci .
+      - name: Run it, the API and the web app answer
+        run: |
+          docker run -d --name wl -p 8200:8200 wheellab:ci
+          for i in $(seq 30); do curl -fs http://localhost:8200/api/health && break; sleep 2; done
+          curl -fs http://localhost:8200/api/health | grep -q '"ok"'
+          curl -fs http://localhost:8200/ | grep -qi '<html'
+          docker exec wl id -u | grep -qx 10002
+      - if: always()
+        run: docker logs wl || true
+

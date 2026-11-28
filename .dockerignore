@@ -1,0 +1,7 @@
+.git
+server/target
+web/node_modules
+web/dist
+docs
+tools
+k3s

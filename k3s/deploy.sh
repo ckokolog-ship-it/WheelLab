@@ -15,7 +15,9 @@ die() { echo "== $*" >&2; exit 1; }
 status() {
   $K -n $N get pods -o wide
   $K -n $N get svc wheellab
-  echo "== WheelLab: http://192.168.178.211:8200/ (or any node)"
+  # the address of this node (on appdr 192.168.182.211, not the lab)
+  IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+  echo "== WheelLab: http://${IP:-<this node>}:8200/ (or any node of this cluster)"
 }
 case ${1:-} in
   --status) status; exit 0 ;;
